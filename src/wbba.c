@@ -162,6 +162,9 @@ wbba_alloc_t* wbba_malloc(wbba_pool_t* pool, wbba_size_t size)
 {
     wbba_block_addr_t block_addr = {NULL, 0, 0};
 
+    if (pool == NULL)
+        return NULL;
+
     block_addr.pool = pool;
 
     wbba_find_free(&block_addr, size);
@@ -177,6 +180,9 @@ wbba_alloc_t* wbba_malloc(wbba_pool_t* pool, wbba_size_t size)
 wbba_alloc_t* wbba_calloc(wbba_pool_t* pool, wbba_size_t num, wbba_size_t size)
 {
     wbba_pool_t* ret = NULL;
+
+    if (pool == NULL)
+        return NULL;
 
     ret = wbba_malloc(pool, num * size);
     if (ret)
@@ -247,6 +253,9 @@ void wbba_free(wbba_pool_t* pool, wbba_alloc_t* ptr)
 {
     wbba_block_addr_t block_addr = {NULL, 0, 0};
 
+    if (pool == NULL || ptr == NULL)
+        return;
+
     block_addr.pool = pool;
 
     wbba_find_alloced(&block_addr, ptr);
@@ -259,7 +268,13 @@ wbba_alloc_t* wbba_realloc(wbba_pool_t* pool, wbba_alloc_t* ptr, wbba_size_t siz
     wbba_block_addr_t orig_addr = {NULL, 0, 0};
     wbba_block_addr_t new_addr = {NULL, 0, 0};
 
+    if (pool == NULL)
+        return NULL;
+    else if (ptr == NULL)
+        return wbba_malloc(pool, size);
+
     orig_addr.pool = pool;
+
     wbba_find_alloced(&orig_addr, ptr);
     if (orig_addr.pool == NULL)
         return NULL;
