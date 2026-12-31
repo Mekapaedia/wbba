@@ -34,6 +34,6 @@ wbba_block_addr_t;
 void wbba_find_alloced(wbba_block_addr_t* block_addr, wbba_alloc_t* ptr);
 void wbba_free_addr(wbba_block_addr_t* block_addr);
 void wbba_find_free(wbba_block_addr_t* block_addr, wbba_size_t size);
-void wbba_alloc_addr(wbba_block_addr_t* block_addr);
+void wbba_alloc_addr(wbba_pool_t* pool, wbba_size_t size, wbba_block_id_t block);
 
 #endif /* __WBBA__ALLOC_H__ */

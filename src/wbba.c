@@ -1,15 +1,15 @@
 #include "wbba.h"
 
-#define MIN_SIZE 3
-#define MAX_SIZE 30
-#define pow2(x) (1UL << (x))
+#define MIN_SIZE 3U
+#define MAX_SIZE 30U
+#define pow2(x) (1U << (x))
 #define treebits(x) (pow2(x - MIN_SIZE)-1)
 #define treebytes(x) ((treebits(x) + (8 - (treebits(x) % 8)) + 8) >> 3)
 #define totalbytes(x) (pow2(x) + treebytes(x))
 #define poolsetheader(pool, size) *(pool) = (((size) - MIN_SIZE) << 1)
 #define poolsetnext(pool, next) *(pool) |= ((next) & 1)
 #define poolsize(pool) ((*(pool) >> 1) + MIN_SIZE)
-#define poolbytes(pool) (1UL << poolsize(pool))
+#define poolbytes(pool) (1U << poolsize(pool))
 #define poolnext(pool) (*(pool) & 1)
 #define pooltotalbytes(pool) (totalbytes(poolsize(pool)))
 #define nextpool(pool) ((pool) + pooltotalbytes(pool))
@@ -20,8 +20,8 @@
 #define blockaddralloced(addr) (blockalloced((addr).pool, (addr).size, (addr).block))
 #define blockchildrenfree(pool, size, block) (!blockalloced(pool, (size)-1, (block) << 2) && !blockalloced(pool, (size)-1, ((block) << 2) + 1))
 #define blockaddrchildrenfree(addr) (blockchildrenfree((addr).pool, (addr).size, (addr).block))
-#define allocblock(pool, size, block) (*(pool + treebyteoffset(poolsize(pool), size, block) + 1) |= (1 << treebitoffset(poolsize(pool), size, block)))
-#define freeblock(pool, size, block) (*(pool + treebyteoffset(poolsize(pool), size, block) + 1) &= ~(1 << treebitoffset(poolsize(pool), size, block)))
+#define allocblock(pool, size, block) (*(pool + treebyteoffset(poolsize(pool), size, block) + 1) |= (1U << treebitoffset(poolsize(pool), size, block)))
+#define freeblock(pool, size, block) (*(pool + treebyteoffset(poolsize(pool), size, block) + 1) &= ~(1U << treebitoffset(poolsize(pool), size, block)))
 #define freeaddrblock(addr) (freeblock((addr).pool, (addr).size, (addr).block))
 #define startblock(pool, size, block) ((pool) + treebytes(poolsize(pool)) + (block) * pow2(size))
 #define startaddrblock(addr) (startblock((addr).pool, (addr).size, (addr).block))
@@ -141,51 +141,30 @@ void wbba_find_free(wbba_block_addr_t* block_addr, wbba_size_t size)
         block_addr->pool = NULL;
 }
 
-void wbba_alloc_addr(wbba_block_addr_t* block_addr)
+void wbba_alloc_addr(wbba_pool_t* pool, wbba_size_t size, wbba_block_id_t block)
 {
-    wbba_block_id_t block = 0;
-    wbba_block_size_t size = 0;
-
-    if (block_addr == NULL || block_addr->pool == NULL)
+    if (pool == NULL)
         return;
 
-    block = block_addr->block;
-    size = block_addr->size;
-    for (size = block_addr->size; size <= poolsize(block_addr->pool); size++)
+    for (; size <= poolsize(pool); size++)
     {
-        allocblock(block_addr->pool, size, block);
+        allocblock(pool, size, block);
         block >>= 1;
     }
 }
 
 wbba_alloc_t* wbba_malloc(wbba_pool_t* pool, wbba_size_t size)
 {
-    wbba_block_addr_t block_addr = {NULL, 0, 0};
-
-    if (pool == NULL)
-        return NULL;
-
-    block_addr.pool = pool;
-
-    wbba_find_free(&block_addr, size);
-    if (block_addr.pool != NULL)
-    {
-        wbba_alloc_addr(&block_addr);
-        return startaddrblock(block_addr);
-    }
-
-    return NULL;
+    return wbba_realloc(pool, NULL, size);
 }
 
 wbba_alloc_t* wbba_calloc(wbba_pool_t* pool, wbba_size_t num, wbba_size_t size)
 {
     wbba_pool_t* ret = NULL;
 
-    if (pool == NULL)
-        return NULL;
+    ret = wbba_realloc(pool, NULL, num * size);
 
-    ret = wbba_malloc(pool, num * size);
-    if (ret)
+    if (ret != NULL)
     {
         wbba_size_t offset = 0;
         for (offset = 0; offset < size; size++)
@@ -251,51 +230,47 @@ void wbba_free_addr(wbba_block_addr_t* block_addr)
 
 void wbba_free(wbba_pool_t* pool, wbba_alloc_t* ptr)
 {
-    wbba_block_addr_t block_addr = {NULL, 0, 0};
-
-    if (pool == NULL || ptr == NULL)
-        return;
-
-    block_addr.pool = pool;
-
-    wbba_find_alloced(&block_addr, ptr);
-    if (block_addr.pool != NULL)
-        wbba_free_addr(&block_addr);
+    wbba_realloc(pool, ptr, 0);
 }
 
 wbba_alloc_t* wbba_realloc(wbba_pool_t* pool, wbba_alloc_t* ptr, wbba_size_t size)
 {
     wbba_block_addr_t orig_addr = {NULL, 0, 0};
-    wbba_block_addr_t new_addr = {NULL, 0, 0};
 
     if (pool == NULL)
         return NULL;
-    else if (ptr == NULL)
-        return wbba_malloc(pool, size);
 
     orig_addr.pool = pool;
 
-    wbba_find_alloced(&orig_addr, ptr);
-    if (orig_addr.pool == NULL)
-        return NULL;
+    if (ptr != NULL)
+    {
+        wbba_find_alloced(&orig_addr, ptr);
+        if (orig_addr.pool == NULL)
+            return NULL;
 
-    wbba_free_addr(&orig_addr);
+        wbba_free_addr(&orig_addr);
+    }
     if (size > 0)
     {
         wbba_pool_t* ret;
         wbba_size_t offset = 0;
+        wbba_block_addr_t new_addr = {NULL, 0, 0};
 
         new_addr.pool = pool;
         wbba_find_free(&new_addr, size);
         if (new_addr.pool == NULL)
         {
-            wbba_alloc_addr(&orig_addr);
+            if (ptr != NULL)
+                wbba_alloc_addr(orig_addr.pool, orig_addr.size, orig_addr.block);
             return NULL;
         }
-        wbba_alloc_addr(&new_addr);
+        wbba_alloc_addr(new_addr.pool, new_addr.size, new_addr.block);
         ret = startaddrblock(new_addr);
-        for (offset = 0; offset < pow2(orig_addr.size); offset++)
-            *(ret + offset) = *((wbba_pool_t*)ptr + offset);
+        if (ptr != NULL && ret != ptr)
+        {
+            for (offset = 0; offset < pow2(orig_addr.size); offset++)
+                *(ret + offset) = *((wbba_pool_t*)ptr + offset);
+        }
         return ret;
     }
 
