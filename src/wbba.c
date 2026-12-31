@@ -9,7 +9,7 @@
 #define poolsetheader(pool, size) *(pool) = (((size) - MIN_SIZE) << 1)
 #define poolsetnext(pool, next) *(pool) |= ((next) & 1)
 #define poolsize(pool) ((*(pool) >> 1) + MIN_SIZE)
-#define poolbytes(pool) (1 << poolsize(pool))
+#define poolbytes(pool) (1UL << poolsize(pool))
 #define poolnext(pool) (*(pool) & 1)
 #define pooltotalbytes(pool) (totalbytes(poolsize(pool)))
 #define nextpool(pool) ((pool) + pooltotalbytes(pool))

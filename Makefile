@@ -4,8 +4,8 @@
 CC ?= cc
 AR ?= ar
 
-CFLAGS ?= -Wall -Wextra -ggdb3 -std=c89 -pedantic
-LDFLAGS ?=
+CFLAGS = -Os -Wall -Wextra -std=c89 -pedantic
+LDFLAGS =
 
 EXE=test
 TEST_SRC = src/test/test.c
