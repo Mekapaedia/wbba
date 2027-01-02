@@ -4,7 +4,7 @@
 CC ?= cc
 AR ?= ar
 
-CFLAGS = -Os -Wall -Wextra -std=c89 -pedantic
+CFLAGS = -Os -DWBBA_USE_SIZE_T -Wall -Wextra -std=c89 -pedantic
 LDFLAGS =
 
 EXE=test

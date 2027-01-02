@@ -1,13 +1,15 @@
 #ifndef __WBBA__ALLOC_H__
 #define __WBBA__ALLOC_H__
 
-#define WBBA_USE_SIZE_T
-
 #ifdef WBBA_USE_SIZE_T
 #include <stddef.h>
 #define wbba_size_t size_t
 #else
 #define wbba_size_t unsigned long
+#endif
+
+#ifndef NULL
+#define NULL ((void*)0)
 #endif
 
 #define wbba_pool_t char
